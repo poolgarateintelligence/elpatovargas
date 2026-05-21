@@ -1,0 +1,2677 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>El Pato Vargas — Evaluación Creativa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    background: #050505;
+    color: #fff;
+    font-family: 'Poppins', sans-serif;
+    overflow-x: hidden;
+  }
+
+  body {
+    position: relative;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(35, 35, 50, 0.4) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 90%, rgba(40, 30, 50, 0.3) 0%, transparent 50%),
+      #050505;
+  }
+
+  /* Canvas de personajes-app escondidos */
+  .characters-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.95;
+  }
+
+  /* CURSOR DE LUMINANCIA */
+  .cursor-glow {
+    position: fixed;
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232, 255, 60, 0.15) 0%, rgba(232, 255, 60, 0.08) 20%, rgba(232, 255, 60, 0.03) 40%, rgba(232, 255, 60, 0) 65%);
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    z-index: 1;
+    transition: opacity 0.3s ease;
+    mix-blend-mode: screen;
+    will-change: transform;
+  }
+
+  .cursor-dot {
+    position: fixed;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e8ff3c;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    box-shadow: 0 0 12px rgba(232, 255, 60, 0.8), 0 0 24px rgba(232, 255, 60, 0.4);
+    transition: opacity 0.3s ease, width 0.2s ease, height 0.2s ease;
+    will-change: transform;
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .cursor-glow, .cursor-dot {
+      display: none;
+    }
+  }
+
+  /* Barra de progreso */
+  .progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 2px;
+    width: 0%;
+    background: linear-gradient(90deg, #e8ff3c, #27ae60);
+    z-index: 100;
+    transition: width 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+    box-shadow: 0 0 12px rgba(232, 255, 60, 0.5);
+  }
+
+  /* Logo fijo */
+  .logo {
+    position: fixed;
+    top: calc(20px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: 4px;
+    color: #fff;
+    z-index: 50;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  .logo::after {
+    content: '';
+    display: block;
+    width: 24px;
+    height: 2px;
+    background: #e8ff3c;
+    margin: 6px auto 0;
+  }
+
+  /* Contenedor principal */
+  .app {
+    position: relative;
+    z-index: 5;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    padding: 100px 24px 120px;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  /* Pantallas */
+  .screen {
+    display: none;
+    animation: fadeUpAdvanced 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .screen.active {
+    display: block;
+  }
+
+  @keyframes fadeUpAdvanced {
+    0% {
+      opacity: 0;
+      transform: translateY(40px) scale(0.98);
+      filter: blur(4px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+  }
+
+  @keyframes slideOutDown {
+    0% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-30px) scale(0.98);
+      filter: blur(4px);
+    }
+  }
+
+  .screen.exiting {
+    animation: slideOutDown 0.4s cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  /* Welcome */
+  .welcome {
+    text-align: center;
+    padding: 40px 0;
+  }
+
+  .welcome-eyebrow {
+    color: #e8ff3c;
+    font-size: 11px;
+    letter-spacing: 6px;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUpAdvanced 0.8s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .welcome-title {
+    font-size: clamp(36px, 8vw, 64px);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -2px;
+    margin-bottom: 24px;
+    background: linear-gradient(180deg, #fff 0%, #888 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    opacity: 0;
+    animation: fadeUpAdvanced 0.8s 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .welcome-sub {
+    color: #999;
+    font-size: 16px;
+    font-weight: 400;
+    max-width: 480px;
+    margin: 0 auto 48px;
+    line-height: 1.6;
+    opacity: 0;
+    animation: fadeUpAdvanced 0.8s 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .welcome-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 48px;
+    opacity: 0;
+    animation: fadeUpAdvanced 0.8s 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .stat-card {
+    background: linear-gradient(180deg, #0a0a0a, #050505);
+    border: 1px solid #1a1a1a;
+    border-radius: 14px;
+    padding: 20px 12px;
+  }
+
+  .stat-num {
+    color: #e8ff3c;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .stat-label {
+    color: #666;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  /* Botón primario */
+  .btn-primary {
+    background: #e8ff3c;
+    color: #000;
+    border: none;
+    padding: 18px 48px;
+    border-radius: 100px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    touch-action: manipulation;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.3s ease;
+    opacity: 0;
+    animation: fadeUpAdvanced 0.8s 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(232, 255, 60, 0.35);
+    }
+  }
+
+  @media (hover: none) {
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+  }
+
+  .btn-primary:disabled {
+    background: #1a1a1a;
+    color: #444;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* Section header */
+  .sec-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+
+  .sec-num {
+    background: linear-gradient(135deg, #e8ff3c, #c2e030);
+    color: #000;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .sec-icon {
+    font-size: 24px;
+  }
+
+  .sec-title {
+    font-size: clamp(24px, 5vw, 32px);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+
+  .sec-desc {
+    color: #888;
+    font-size: 14px;
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+
+  .sec-intro {
+    background: linear-gradient(180deg, #0a0a0a, #050505);
+    border: 1px solid #1a1a1a;
+    border-left: 3px solid #e8ff3c;
+    padding: 18px 20px;
+    border-radius: 12px;
+    color: #bbb;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 32px;
+  }
+
+  /* Question */
+  .question {
+    margin-bottom: 28px;
+    background: linear-gradient(180deg, #0a0a0a, #060606);
+    border: 1px solid #1a1a1a;
+    border-radius: 18px;
+    padding: 24px;
+    position: relative;
+    opacity: 0;
+    animation: questionEnter 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes questionEnter {
+    0% {
+      opacity: 0;
+      transform: translateY(30px) scale(0.97);
+      filter: blur(6px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+  }
+
+  .question.locked-future {
+    opacity: 0.25;
+    filter: blur(6px) grayscale(1);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .question.unlocking {
+    animation: unlockReveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes unlockReveal {
+    0% {
+      opacity: 0.25;
+      filter: blur(6px) grayscale(1);
+      transform: translateY(20px) scale(0.97);
+    }
+    50% {
+      filter: blur(0) grayscale(0);
+    }
+    100% {
+      opacity: 1;
+      filter: blur(0) grayscale(0);
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .q-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .q-badge {
+    background: #1a1a1a;
+    color: #e8ff3c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    text-transform: uppercase;
+  }
+
+  .q-lock-icon {
+    color: #555;
+    font-size: 14px;
+    margin-left: auto;
+  }
+
+  .q-text {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 20px;
+    color: #f5f5f5;
+  }
+
+  /* Opciones */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option {
+    background: #0d0d0d;
+    border: 1px solid #1f1f1f;
+    color: #ddd;
+    padding: 16px 18px;
+    border-radius: 12px;
+    text-align: left;
+    cursor: pointer;
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+    transition: all 0.25s ease;
+    touch-action: manipulation;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .option-letter {
+    background: #1a1a1a;
+    color: #e8ff3c;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 12px;
+    flex-shrink: 0;
+    transition: all 0.25s ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .option:hover:not(.locked) {
+      background: #131313;
+      border-color: #2a2a2a;
+      transform: translateX(4px);
+    }
+    .option:hover:not(.locked) .option-letter {
+      background: #e8ff3c;
+      color: #000;
+    }
+  }
+
+  @media (hover: none) {
+    .option:active:not(.locked) {
+      transform: scale(0.99);
+      background: #131313;
+    }
+  }
+
+  .option.locked {
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .option.opt-correct {
+    background: #0a1a0f;
+    border-color: #27ae60;
+    color: #d4f5e0;
+  }
+
+  .option.opt-correct .option-letter {
+    background: #27ae60;
+    color: #fff;
+  }
+
+  .option.opt-wrong {
+    background: #140808;
+    border-color: #c0392b;
+    color: #f5d4d0;
+  }
+
+  .option.opt-wrong .option-letter {
+    background: #c0392b;
+    color: #fff;
+  }
+
+  .option.opt-dim {
+    opacity: 0.32;
+  }
+
+  /* Feedback */
+  .feedback-box {
+    margin-top: 16px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: #140808;
+    border-left: 3px solid #c0392b;
+    color: #f5d4d0;
+    font-size: 13px;
+    line-height: 1.6;
+    display: none;
+    animation: fadeUpAdvanced 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .feedback-box.visible {
+    display: block;
+  }
+
+  .feedback-box.success {
+    background: #0a1a0f;
+    border-left-color: #27ae60;
+    color: #d4f5e0;
+  }
+
+  .feedback-title {
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .feedback-box .feedback-title {
+    color: #ff7163;
+  }
+
+  .feedback-box.success .feedback-title {
+    color: #27ae60;
+  }
+
+  /* Navegación */
+  .nav-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid #1a1a1a;
+  }
+
+  .btn-nav {
+    background: #0d0d0d;
+    color: #fff;
+    border: 1px solid #2a2a2a;
+    padding: 14px 24px;
+    border-radius: 100px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: all 0.2s ease;
+  }
+
+  .btn-nav.primary {
+    background: #e8ff3c;
+    color: #000;
+    border-color: #e8ff3c;
+  }
+
+  .btn-nav:disabled {
+    background: #0a0a0a;
+    color: #333;
+    border-color: #1a1a1a;
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-nav:not(:disabled):hover {
+      transform: translateY(-1px);
+    }
+    .btn-nav.primary:not(:disabled):hover {
+      box-shadow: 0 8px 24px rgba(232, 255, 60, 0.3);
+    }
+  }
+
+  /* Dots */
+  .nav-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 24px;
+  }
+
+  .nav-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background: #2a2a2a;
+    transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nav-dot.active {
+    width: 24px;
+    background: #e8ff3c;
+  }
+
+  .nav-dot.completed {
+    background: #555;
+  }
+
+  /* Estado de progreso de la pregunta */
+  .question-status {
+    text-align: center;
+    color: #666;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 24px;
+  }
+
+  .question-status strong {
+    color: #e8ff3c;
+  }
+
+  /* Ruletas */
+  .ruletas-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    margin-top: 24px;
+  }
+
+  .ruleta-card {
+    background: linear-gradient(180deg, #0a0a0a, #050505);
+    border: 1px solid #1a1a1a;
+    border-radius: 18px;
+    padding: 24px;
+    text-align: center;
+    transition: all 0.3s ease;
+  }
+
+  .ruleta-card.ruleta-disabled {
+    opacity: 0.4;
+    pointer-events: none;
+    filter: blur(2px);
+  }
+
+  .ruleta-card.ruleta-complete {
+    border-color: #27ae60;
+  }
+
+  .ruleta-label {
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    color: #e8ff3c;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .ruleta-canvas-wrap {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 16px;
+  }
+
+  .ruleta-pointer {
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-top: 22px solid #e8ff3c;
+    z-index: 10;
+    filter: drop-shadow(0 2px 6px rgba(232, 255, 60, 0.5));
+  }
+
+  canvas {
+    display: block;
+    border-radius: 50%;
+  }
+
+  .ruleta-result {
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+    min-height: 28px;
+    margin-top: 12px;
+    letter-spacing: 0.5px;
+  }
+
+  .ruleta-result.empty {
+    color: #444;
+    font-weight: 400;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .btn-spin {
+    background: transparent;
+    color: #e8ff3c;
+    border: 1.5px solid #e8ff3c;
+    padding: 12px 32px;
+    border-radius: 100px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    touch-action: manipulation;
+    margin-top: 8px;
+    transition: all 0.2s ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-spin:hover:not(:disabled) {
+      background: #e8ff3c;
+      color: #000;
+    }
+  }
+
+  .btn-spin:disabled {
+    border-color: #2a2a2a;
+    color: #444;
+    cursor: not-allowed;
+  }
+
+  /* Asignación final */
+  .assignment-card {
+    background: linear-gradient(135deg, #0a1a0f, #0a0a0a);
+    border: 1px solid #27ae60;
+    border-radius: 20px;
+    padding: 32px 24px;
+    margin-top: 32px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .assignment-card.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .assignment-eyebrow {
+    color: #27ae60;
+    font-size: 11px;
+    letter-spacing: 3px;
+    font-weight: 700;
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+
+  .assignment-title {
+    font-size: 22px;
+    font-weight: 800;
+    text-align: center;
+    margin-bottom: 24px;
+    letter-spacing: -0.5px;
+  }
+
+  .assignment-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 720px) {
+    .assignment-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 420px) {
+    .assignment-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .assignment-item {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid #1a2a1f;
+    border-radius: 12px;
+    padding: 16px 12px;
+    text-align: center;
+  }
+
+  .assignment-item-label {
+    color: #888;
+    font-size: 10px;
+    letter-spacing: 2px;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .assignment-item-value {
+    color: #e8ff3c;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .assignment-brief {
+    background: rgba(0,0,0,0.6);
+    border-left: 3px solid #e8ff3c;
+    padding: 18px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #ddd;
+    text-align: left;
+  }
+
+  .assignment-brief strong {
+    color: #e8ff3c;
+    font-weight: 700;
+  }
+
+  /* Resultados */
+  .results {
+    text-align: center;
+    padding: 20px 0;
+  }
+
+  .results-eyebrow {
+    color: #e8ff3c;
+    font-size: 11px;
+    letter-spacing: 4px;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+
+  .results-score {
+    font-size: clamp(64px, 14vw, 96px);
+    font-weight: 900;
+    line-height: 1;
+    background: linear-gradient(180deg, #fff 0%, #888 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+    letter-spacing: -3px;
+  }
+
+  .results-sub {
+    color: #666;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 32px;
+    font-weight: 500;
+  }
+
+  .verdict {
+    display: inline-block;
+    padding: 12px 28px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 40px;
+    border: 1px solid;
+  }
+
+  .verdict.excepcional {
+    color: #e8ff3c;
+    border-color: #e8ff3c;
+    background: rgba(232, 255, 60, 0.08);
+  }
+
+  .verdict.solido {
+    color: #27ae60;
+    border-color: #27ae60;
+    background: rgba(39, 174, 96, 0.08);
+  }
+
+  .verdict.desarrollo {
+    color: #f39c12;
+    border-color: #f39c12;
+    background: rgba(243, 156, 18, 0.08);
+  }
+
+  .verdict.inicial {
+    color: #888;
+    border-color: #888;
+    background: rgba(136, 136, 136, 0.08);
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  @media (max-width: 540px) {
+    .results-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .res-card {
+    background: linear-gradient(180deg, #0a0a0a, #050505);
+    border: 1px solid #1a1a1a;
+    border-radius: 14px;
+    padding: 20px;
+    text-align: left;
+  }
+
+  .res-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .res-card-name {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .res-card-score {
+    color: #e8ff3c;
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .res-bar {
+    height: 6px;
+    background: #1a1a1a;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+
+  .res-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #e8ff3c, #27ae60);
+    border-radius: 3px;
+    width: 0%;
+    transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .res-card-detail {
+    color: #666;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    margin-top: 8px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(120%);
+    background: #0a1a0f;
+    border: 1px solid #27ae60;
+    color: #d4f5e0;
+    padding: 14px 24px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 200;
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    max-width: 90vw;
+    text-align: center;
+  }
+
+  .toast.visible {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast.error {
+    background: #140808;
+    border-color: #c0392b;
+    color: #f5d4d0;
+  }
+
+  @media (max-width: 540px) {
+    .welcome-stats {
+      grid-template-columns: 1fr;
+    }
+    .nav-bar {
+      flex-direction: column-reverse;
+      gap: 10px;
+    }
+    .btn-nav {
+      width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Canvas de personajes-app escondiéndose -->
+<canvas class="characters-canvas" id="charactersCanvas"></canvas>
+
+<!-- Cursor luminoso -->
+<div class="cursor-glow" id="cursorGlow"></div>
+<div class="cursor-dot" id="cursorDot"></div>
+
+<!-- Progress bar -->
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- Logo -->
+<div class="logo">El Pato Vargas</div>
+
+<!-- App principal -->
+<div class="app">
+
+  <!-- Pantalla de Bienvenida (section -1) -->
+  <div class="screen" id="screen-welcome">
+    <div class="welcome">
+      <div class="welcome-eyebrow">Evaluación Creativa · 2026</div>
+      <h1 class="welcome-title">¿Estás listo<br>para demostrar<br>tu creatividad?</h1>
+      <p class="welcome-sub">Mueve el cursor por la pantalla. Algunos personajes están escondidos en la oscuridad. Cuando termines de jugar, da clic en comenzar — no hay vuelta atrás.</p>
+      <div class="welcome-stats">
+        <div class="stat-card">
+          <div class="stat-num">4</div>
+          <div class="stat-label">Secciones</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">22</div>
+          <div class="stat-label">Preguntas</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">~15'</div>
+          <div class="stat-label">Duración</div>
+        </div>
+      </div>
+      <button class="btn-primary" id="btnStart">Comenzar</button>
+    </div>
+  </div>
+
+  <!-- Pantallas de secciones -->
+  <div class="screen" id="screen-section"></div>
+
+  <!-- Pantalla de ruletas -->
+  <div class="screen" id="screen-ruletas"></div>
+
+  <!-- Pantalla de resultados -->
+  <div class="screen" id="screen-results"></div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   EL PATO VARGAS — EVALUACIÓN CREATIVA
+   ============================================================ */
+
+/* ---------- ESTADO GLOBAL ---------- */
+let state = {
+  section: -1,                  // -1 = welcome, 0-2 = secciones, 3 = ruletas, 4 = results
+  answers: {},                  // "s{secIdx}q{qIdx}" → { correct: bool, locked: true }
+  currentQuestion: {},          // por sección, índice de la pregunta actualmente desbloqueada
+  correctCount: 0,              // total de aciertos
+  totalQuestions: 0,            // se calcula al inicio
+  spins: [null, null, null, null],
+  spunCount: 0,
+};
+
+/* ---------- DATOS DE LAS SECCIONES ---------- */
+const SECTIONS = [
+  {
+    id: 'actitud',
+    num: 1,
+    title: 'Actitud Profesional',
+    icon: '🧠',
+    desc: 'Cómo respondes cuando el plan se rompe.',
+    intro: 'En esta sección no hay respuestas obvias. Todas las opciones suenan profesionales. La diferencia está en el criterio detrás de la decisión.',
+    questions: [
+      {
+        text: 'Un cliente clave aprueba un reel y, dos horas antes de publicarlo, te pide rehacerlo entero con un concepto distinto. La fecha de publicación no se mueve. ¿Qué haces primero?',
+        options: [
+          { text: 'Pregunto qué resultado específico esperan del nuevo concepto antes de mover nada, para no rehacer dos veces.', correct: true },
+          { text: 'Empiezo a editar de inmediato bajo el nuevo concepto para no perder tiempo de producción.', correct: false },
+          { text: 'Le explico al cliente que el nuevo concepto no se puede en el tiempo restante y propongo mover la fecha.', correct: false },
+          { text: 'Avanzo con la versión original y le mando el nuevo concepto como segunda versión para más adelante.', correct: false },
+        ],
+        feedback: 'Reaccionar editando o empujando la fecha sin entender el objetivo del cambio te lleva a rehacer trabajo. La pregunta correcta nunca es "¿qué quieres?" sino "¿qué resultado esperas?". Eso te da margen para proponer una solución que cumpla el objetivo en el tiempo que queda, en lugar de obedecer una instrucción mal definida.'
+      },
+      {
+        text: 'Estás coordinando una grabación y el director creativo y la cuenta del cliente discuten en el set sobre un detalle del guion. La discusión está frenando al equipo. ¿Qué haces?',
+        options: [
+          { text: 'Propongo seguir grabando los planos que no dependen de ese detalle mientras ellos resuelven aparte.', correct: true },
+          { text: 'Tomo partido por el director creativo porque es quien lidera la pieza.', correct: false },
+          { text: 'Espero a que terminen de discutir para no entorpecer la decisión.', correct: false },
+          { text: 'Convoco al equipo a una reunión rápida para alinear a todos sobre el guion.', correct: false },
+        ],
+        feedback: 'Tomar partido te mete en una disputa que no te corresponde. Esperar paraliza al equipo. Reunir a todos amplifica el problema. La actitud profesional aquí es proteger el tiempo del equipo: separa la discusión del trabajo y mantén la producción avanzando en paralelo.'
+      },
+      {
+        text: 'Recibes feedback duro sobre una pieza tuya. El cliente la describe como "plana" y "sin alma". Tú crees honestamente que está bien resuelta. ¿Cuál es tu siguiente paso?',
+        options: [
+          { text: 'Le pido ejemplos concretos de piezas que sí tienen "alma" para él y comparo qué elementos las diferencian de la mía.', correct: true },
+          { text: 'Defiendo mi propuesta explicando las decisiones creativas que tomé.', correct: false },
+          { text: 'Acepto el feedback y rehago la pieza desde cero buscando algo más emocional.', correct: false },
+          { text: 'Pido una segunda opinión interna antes de mover nada.', correct: false },
+        ],
+        feedback: 'Defenderte cierra la conversación. Rehacer a ciegas es trabajo perdido sin garantía de acierto. Una segunda opinión interna no resuelve el problema del cliente. "Plana" y "sin alma" son palabras subjetivas — necesitas traducirlas a referencias visuales concretas antes de mover un solo cuadro.'
+      },
+      {
+        text: 'Tu compañero de equipo entrega un trabajo que claramente no cumple el nivel acordado, pero el cliente ya lo aprobó por error. ¿Qué haces?',
+        options: [
+          { text: 'Hablo primero con mi compañero para entender qué pasó y proponer un ajuste antes de publicarse.', correct: true },
+          { text: 'Le aviso al cliente que la pieza no estaba al nivel esperado y ofrezco rehacerla.', correct: false },
+          { text: 'Lo escalo a mi jefe directo para que decida cómo proceder.', correct: false },
+          { text: 'Lo dejo pasar — el cliente aprobó, no es mi pieza, no es mi problema.', correct: false },
+        ],
+        feedback: 'Avisar al cliente sin antes hablar con tu compañero lo deja expuesto. Escalar al jefe sin intentar resolverlo primero es delegar lo que te toca. Dejarlo pasar erosiona el estándar del equipo. La conversación incómoda con tu compañero, hecha bien, es la única salida que protege al equipo y al cliente al mismo tiempo.'
+      },
+      {
+        text: 'Estás en una junta con un cliente importante y notas que cometiste un error en una métrica que reportaste la semana pasada. Nadie lo ha mencionado. ¿Qué haces?',
+        options: [
+          { text: 'Lo menciono en esta misma junta, explicando el error y el dato correcto.', correct: true },
+          { text: 'Termino la junta y le escribo después al cliente corrigiendo el dato.', correct: false },
+          { text: 'Espero a la próxima reunión para corregirlo en contexto.', correct: false },
+          { text: 'Lo dejo pasar — la diferencia es menor y no afecta las decisiones tomadas.', correct: false },
+        ],
+        feedback: 'Esperar a corregirlo después convierte un error honesto en una omisión deliberada. Cada hora que pasa, la decisión del cliente puede estar apoyada en ese dato equivocado. La corrección en frío después es siempre más costosa para tu credibilidad que la corrección en caliente en la junta.'
+      },
+      {
+        text: 'Llevas tres semanas trabajando en una propuesta y, el día antes de presentarla, el cliente cancela la reunión sin nueva fecha. ¿Cómo reaccionas internamente?',
+        options: [
+          { text: 'Aprovecho el tiempo para pulir detalles que sabía que estaban flojos y guardo todo listo para cuando reagenden.', correct: true },
+          { text: 'Le escribo insistiendo en reagendar pronto para no perder el momentum.', correct: false },
+          { text: 'Doy por hecho que el cliente perdió interés y muevo prioridades a otra cuenta.', correct: false },
+          { text: 'Reviso si hay algo en mi comunicación previa que pudo haber causado la cancelación.', correct: false },
+        ],
+        feedback: 'Insistir desde la ansiedad transmite que necesitas la reunión más que el cliente, y eso debilita tu posición. Asumir desinterés es proyectar miedo. Auto-cuestionarse sin información es paranoia. Las cancelaciones suelen ser logísticas, no estratégicas — la respuesta profesional es estar más listo cuando se reagende.'
+      },
+    ],
+  },
+  {
+    id: 'creatividad',
+    num: 2,
+    title: 'Creatividad',
+    icon: '✦',
+    desc: 'Cómo decides cuándo todo se ve bien.',
+    intro: 'Creatividad no es elegir entre lo bueno y lo malo. Es elegir entre tres opciones decentes y saber por qué una de ellas merece existir.',
+    questions: [
+      {
+        text: 'Para una marca de café especializado, tienes tres conceptos visuales: (A) primeros planos del grano en cámara lenta, (B) historia del barista detrás del café, (C) ritual matutino del cliente. Los tres están bien ejecutados. ¿Cuál eliges y por qué?',
+        options: [
+          { text: 'C — el ritual del cliente porque convierte al espectador en protagonista, no en observador.', correct: true },
+          { text: 'A — el primer plano porque transmite calidad de producto con un lenguaje publicitario reconocible.', correct: false },
+          { text: 'B — la historia del barista porque humaniza la marca y genera conexión emocional.', correct: false },
+          { text: 'Una combinación de los tres en una sola pieza para no perder ningún ángulo.', correct: false },
+        ],
+        feedback: 'A vende el producto pero el espectador queda afuera. B vende a la marca pero el espectador sigue siendo público, no parte de la historia. Combinar los tres diluye cada concepto. C es la única que pone al cliente como protagonista, y eso es lo que hace que comparta el contenido y se sienta visto por la marca.'
+      },
+      {
+        text: 'Un brief pide "algo fresco, moderno y juvenil" para una marca de protectores solares. Recibes referencias de competencia que son todas casi idénticas: playa, colores saturados, gente joven sonriendo. ¿Por dónde empiezas?',
+        options: [
+          { text: 'Investigo qué resuelven los protectores solares más allá de la playa — uso urbano, deporte, piel sensible — y construyo el concepto desde ahí.', correct: true },
+          { text: 'Acepto el lenguaje de categoría pero busco una vuelta de tuerca visual única dentro de ese mundo.', correct: false },
+          { text: 'Propongo romper completamente con la categoría y hacer algo en blanco y negro o minimalista.', correct: false },
+          { text: 'Le pido al cliente referencias que le gusten para no alejarme de su expectativa.', correct: false },
+        ],
+        feedback: 'Buscar una "vuelta de tuerca" dentro del mismo lenguaje te deja en la misma categoría visual. Romper por romper (blanco y negro) suele ser un gesto vacío sin justificación estratégica. Pedir referencias al cliente es delegarle el trabajo creativo. Diferenciarse empieza por entender qué necesidad real está sin cubrir, no por buscar un estilo distinto.'
+      },
+      {
+        text: 'Estás editando un video y tienes una toma técnicamente perfecta pero emocionalmente plana, y otra con un pequeño error de foco pero con una expresión real e irrepetible. ¿Cuál usas en el corte final?',
+        options: [
+          { text: 'La del foco imperfecto — la emoción real es más difícil de conseguir que la perfección técnica.', correct: true },
+          { text: 'La técnicamente perfecta — el cliente no perdona errores visibles aunque la otra sea más emotiva.', correct: false },
+          { text: 'Intento corregir el foco en post para usar la emotiva sin sacrificar calidad.', correct: false },
+          { text: 'Uso ambas: la técnica como plano principal y la emotiva como inserto corto.', correct: false },
+        ],
+        feedback: 'Priorizar la perfección técnica sobre la emoción real es lo que produce contenido olvidable. "Corregir en post" un error de foco real es casi imposible sin que se note. Usar ambas diluye la pieza. La regla creativa profesional: una toma con verdad imperfecta gana siempre a una toma perfecta sin verdad — porque el público recuerda la emoción, no la nitidez.'
+      },
+      {
+        text: 'Te piden una pieza "que se vuelva viral". El cliente vende un producto B2B aburrido (software de facturación). ¿Cómo abordas el brief?',
+        options: [
+          { text: 'Redefino el éxito con el cliente: no es viralidad masiva, es viralidad dentro del nicho de quienes deciden la compra.', correct: true },
+          { text: 'Busco un tono humorístico o disruptivo que pueda generar mucha conversación en redes.', correct: false },
+          { text: 'Aprovecho una tendencia actual del momento y la adapto al producto.', correct: false },
+          { text: 'Le explico que es difícil viralizar un producto B2B y propongo enfocar en alcance dentro del target.', correct: false },
+        ],
+        feedback: 'Buscar humor por humor en B2B suele caer en cringe y daña la percepción de marca. Las tendencias adaptadas a la fuerza envejecen mal y dejan la pieza fuera de contexto en semanas. Solo "explicar que es difícil" sin redefinir el éxito es renunciar al brief. El paso profesional es renegociar qué significa viralidad para esta marca en este negocio antes de producir.'
+      },
+      {
+        text: 'En un brainstorm, tu idea queda en segundo lugar. El equipo elige otra propuesta que tú consideras inferior. ¿Cómo procedes?',
+        options: [
+          { text: 'Me sumo a ejecutar la idea ganadora con el mismo nivel de compromiso, sin sabotear ni recordar la mía.', correct: true },
+          { text: 'Acepto la decisión pero guardo mi idea para proponerla en el próximo proyecto similar.', correct: false },
+          { text: 'Argumento una última vez por qué la mía resolvía mejor el brief antes de cerrar la decisión.', correct: false },
+          { text: 'Ofrezco una versión híbrida que combine lo mejor de ambas ideas.', correct: false },
+        ],
+        feedback: 'Guardar tu idea para "después" mantiene la herida abierta y te quita energía mental para la ejecución actual. Argumentar una última vez después de cerrada la decisión erosiona la autoridad de quien decidió. Las "ideas híbridas" propuestas en este momento se leen como necedad disfrazada. La madurez creativa es ejecutar la idea que ganó como si fuera tuya — porque ahora lo es.'
+      },
+      {
+        text: 'Una marca te da total libertad creativa: "haz lo que quieras, confío en ti". ¿Cómo lo tomas?',
+        options: [
+          { text: 'Le pido que defina al menos tres restricciones concretas antes de empezar — objetivo, lo que NO debe verse, y qué considera éxito.', correct: true },
+          { text: 'Lo tomo como una oportunidad de oro y propongo algo arriesgado que no podría hacer con otros clientes.', correct: false },
+          { text: 'Trabajo dentro del estilo que ya he visto que le funciona a la marca para no defraudar.', correct: false },
+          { text: 'Le presento tres direcciones distintas para que elija la que más le represente.', correct: false },
+        ],
+        feedback: 'Libertad total sin restricciones es la receta más común para perder al cliente: ellos no saben lo que quieren, pero sí saben lo que no quieren cuando lo ven. Arriesgar sin red termina en "no era esto". Quedarte en su estilo conocido desperdicia la libertad. Presentar tres opciones es delegarles la decisión. El profesional pide límites antes de creer en la "libertad total".'
+      },
+      {
+        text: 'Tienes que elegir entre dos piezas finales para subir a redes. La A tiene mejor estética pero mensaje débil. La B tiene mensaje claro y potente pero estética menos refinada. Solo puedes subir una. ¿Cuál?',
+        options: [
+          { text: 'B — el mensaje claro vence siempre a la estética en contenido de redes; la gente decide en 1.5 segundos.', correct: true },
+          { text: 'A — la estética es lo que detiene el scroll y genera la primera impresión de marca.', correct: false },
+          { text: 'B pero con ajustes de color y tipografía rápidos para subir su nivel estético.', correct: false },
+          { text: 'A pero con un copy más fuerte en el pie del post para compensar la debilidad del mensaje.', correct: false },
+        ],
+        feedback: 'A puede frenar el scroll pero si el mensaje no aterriza, el usuario pasa igual sin recordar la marca. "Ajustar B en minutos" puede sonar bien pero suele convertirla en una pieza confusa. Compensar A con copy fuerte traslada el peso del mensaje a un texto que el 70% de la gente no lee. En redes, el mensaje claro siempre gana — la estética sin mensaje es ruido bonito.'
+      },
+    ],
+  },
+  {
+    id: 'investigacion',
+    num: 3,
+    title: 'Investigación y Tendencias',
+    icon: '◈',
+    desc: 'Cómo separas señal de ruido.',
+    intro: 'Todos ven las mismas tendencias. La diferencia entre un creativo promedio y uno valioso está en saber cuáles ignorar.',
+    questions: [
+      {
+        text: 'Detectas una tendencia en TikTok que está explotando esta semana. Tu cliente vende seguros médicos a adultos mayores. ¿Qué decides?',
+        options: [
+          { text: 'La ignoro y sigo con la estrategia planeada — el target no está en TikTok ni consume ese formato.', correct: true },
+          { text: 'La adapto al tono de la marca por si genera alcance orgánico inesperado.', correct: false },
+          { text: 'La uso para captar atención del público más joven que podría influir en sus padres.', correct: false },
+          { text: 'La propongo al cliente como prueba de bajo costo para ver si funciona.', correct: false },
+        ],
+        feedback: 'Adaptar tendencias jóvenes a marcas senior casi siempre se siente forzado y daña la credibilidad de marca. La hipótesis del "hijo que influye al padre" rara vez funciona en seguros: la decisión es del adulto mayor o de un cuidador específico, no del adolescente en TikTok. "Probar barato" diluye foco y presupuesto. Saber qué tendencias ignorar es tan importante como saber cuáles seguir.'
+      },
+      {
+        text: 'Quieres investigar a la competencia de un cliente del sector inmobiliario. ¿Cuál es la fuente que te da más información estratégica útil?',
+        options: [
+          { text: 'Sus comentarios negativos y respuestas en redes — ahí ves dónde están fallando y qué quejas se repiten.', correct: true },
+          { text: 'Sus piezas con más likes y vistas — para identificar qué formatos les están funcionando.', correct: false },
+          { text: 'Sus pautas activas en Meta Ads Library — para ver qué están priorizando con presupuesto.', correct: false },
+          { text: 'Sus stories y contenido orgánico de las últimas semanas — para entender su tono y consistencia.', correct: false },
+        ],
+        feedback: 'Sus likes te muestran qué les funciona — pero copiar formatos exitosos no te diferencia, te empata. La Ads Library es útil pero ya está en uso. Stories y orgánico muestran su narrativa actual. Los comentarios negativos son oro: te muestran territorios donde la competencia es débil y donde el cliente puede ganar terreno con un mensaje que ataque exactamente esa falla.'
+      },
+      {
+        text: 'Encuentras un estudio de mercado que respalda tu hipótesis creativa. ¿Qué haces antes de mostrárselo al cliente?',
+        options: [
+          { text: 'Verifico la metodología, el tamaño de muestra y la fecha del estudio.', correct: true },
+          { text: 'Reviso si el medio que lo publica es confiable y reconocido en la industria.', correct: false },
+          { text: 'Lo cruzo con al menos otra fuente que confirme el mismo dato.', correct: false },
+          { text: 'Reviso si el dato puede sintetizarse en una sola frase impactante para la presentación.', correct: false },
+        ],
+        feedback: 'Un medio confiable puede republicar un estudio mal hecho. Cruzar con otra fuente está bien pero ambas pueden venir del mismo origen viciado. "Sintetizar en una frase" es presentación, no rigor. La pregunta real siempre es: ¿cuánta gente, cuándo, cómo midieron y quién pagó el estudio? Sin esas cuatro respuestas, el dato no se presenta.'
+      },
+      {
+        text: 'Tu cliente te dice "mi audiencia es mujeres de 25-45 años". ¿Qué haces con esa información?',
+        options: [
+          { text: 'La uso como punto de partida y le pido datos reales de quién compra: edad, momento de compra, qué buscaban.', correct: true },
+          { text: 'La acepto como definición y construyo personas sobre ese rango demográfico.', correct: false },
+          { text: 'La amplío a un rango más generoso por si el cliente está limitando innecesariamente.', correct: false },
+          { text: 'La acepto pero la segmento internamente en dos sub-targets distintos para los anuncios.', correct: false },
+        ],
+        feedback: 'Aceptar "mujeres 25-45" tal cual es trabajar sobre una abstracción demográfica que probablemente no refleja al comprador real. Ampliar es asumir sin datos. Segmentar internamente sin información solo divide el presupuesto en dos targets imaginarios. La pregunta clave nunca es "¿quién es tu audiencia?" sino "¿quién compró tu producto las últimas 20 veces?".'
+      },
+      {
+        text: 'Ves que un competidor lanzó hace dos semanas una campaña con un concepto muy parecido a uno que tú estabas por proponer. ¿Cómo actúas?',
+        options: [
+          { text: 'Cambio el ángulo del concepto para no parecer copia, aunque la idea inicial era buena.', correct: true },
+          { text: 'Avanzo con mi idea original — los conceptos similares aparecen todo el tiempo en publicidad.', correct: false },
+          { text: 'Espero unas semanas para presentarlo cuando la campaña del competidor pierda visibilidad.', correct: false },
+          { text: 'Analizo si la campaña del competidor funcionó bien para validar o descartar mi concepto.', correct: false },
+        ],
+        feedback: 'Avanzar igual te deja en posición de "copia" sin importar quién lo pensó primero — el público no sabe la cronología. Esperar no te quita el problema, solo lo pospone. Analizar si funcionó es interesante pero confunde validación de mercado con originalidad de propuesta. Cambiar el ángulo es lo profesional: la idea original era buena, pero el contexto cambió y la estrategia tiene que adaptarse.'
+      },
+      {
+        text: 'Quieres entender qué tipo de contenido le funciona realmente a tu cliente. ¿Cuál métrica miras primero?',
+        options: [
+          { text: 'Tiempo de retención promedio por pieza, comparado con la duración total.', correct: true },
+          { text: 'Vistas totales — es la métrica que más correlaciona con alcance.', correct: false },
+          { text: 'Engagement rate (likes + comentarios + shares) sobre alcance.', correct: false },
+          { text: 'Conversiones atribuidas en el CRM para los últimos 30 días.', correct: false },
+        ],
+        feedback: 'Las vistas son la métrica más manipulable y menos significativa: tres segundos se cuentan como vista. El engagement está inflado por audiencias frías que reaccionan a estética. Las conversiones del CRM te dicen qué cerró la venta, no qué generó interés. La retención es la única métrica que te dice si la gente realmente está consumiendo la pieza hasta entender el mensaje.'
+      },
+    ],
+  },
+];
+
+/* ---------- CONFIGURACIÓN DE RULETAS ---------- */
+const WHEEL_CONFIGS = [
+  {
+    label: 'Cliente',
+    segments: ['Vistalmar', 'Blue City', 'Magic Stetic', 'Boston', 'IEX'],
+    fixed: true,
+    // Siempre cae en Vistalmar o Blue City, decidido al girar
+    restrictedTo: [0, 1], // índices de Vistalmar y Blue City
+  },
+  {
+    label: 'Programa',
+    segments: ['CapCut', 'Premiere Pro', 'After Effects'],
+    fixed: true,
+    fixedResult: 'CapCut',
+    fixedIndex: 0,
+  },
+  {
+    label: 'Estilo Gráfico Subtítulos',
+    segments: ['Vistalmar', 'Blue City', 'Magic Stetic', 'Boston', 'IEX'],
+    fixed: true,
+    fixedResult: 'Boston',
+    fixedIndex: 3,
+  },
+  {
+    label: 'Tiempo del Video',
+    segments: ['10 seg', '15 seg', '18 seg'],
+    fixed: false,
+    fixedResult: null,
+  },
+];
+
+let wheelAngles = [0, 0, 0, 0];
+let wheelSpinning = [false, false, false, false];
+let unlockedWheels = [true, false, false, false];
+
+/* ---------- UTILITARIOS ---------- */
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function on(el, fn) {
+  let touched = false;
+  el.addEventListener('touchend', e => {
+    e.preventDefault();
+    if (!touched) {
+      touched = true;
+      fn(e);
+      setTimeout(() => { touched = false; }, 300);
+    }
+  }, { passive: false });
+  el.addEventListener('click', e => {
+    if (!touched) fn(e);
+  });
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type === 'error' ? ' error' : '');
+  void t.offsetWidth;
+  t.classList.add('visible');
+  setTimeout(() => t.classList.remove('visible'), 2400);
+}
+
+function updateProgress() {
+  const total = SECTIONS.length + 1; // secciones + ruletas
+  let current = 0;
+  if (state.section === -1) current = 0;
+  else if (state.section >= 0 && state.section < SECTIONS.length) current = state.section + 1;
+  else if (state.section === SECTIONS.length) current = SECTIONS.length + 0.5; // ruletas
+  else if (state.section > SECTIONS.length) current = total + 1;
+  const pct = Math.min(100, (current / (total + 1)) * 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+/* ---------- CURSOR LUMINOSO ---------- */
+
+let cursorX = window.innerWidth / 2;
+let cursorY = window.innerHeight / 2;
+let glowX = cursorX;
+let glowY = cursorY;
+let dotX = cursorX;
+let dotY = cursorY;
+
+document.addEventListener('mousemove', e => {
+  cursorX = e.clientX;
+  cursorY = e.clientY;
+});
+
+function animateCursor() {
+  // Lerp suave para el glow (más lento)
+  glowX += (cursorX - glowX) * 0.12;
+  glowY += (cursorY - glowY) * 0.12;
+  // Lerp más rápido para el dot
+  dotX += (cursorX - dotX) * 0.35;
+  dotY += (cursorY - dotY) * 0.35;
+
+  const glow = document.getElementById('cursorGlow');
+  const dot = document.getElementById('cursorDot');
+  if (glow) glow.style.transform = `translate(${glowX}px, ${glowY}px) translate(-50%, -50%)`;
+  if (dot) dot.style.transform = `translate(${dotX}px, ${dotY}px) translate(-50%, -50%)`;
+
+  requestAnimationFrame(animateCursor);
+}
+
+if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  requestAnimationFrame(animateCursor);
+}
+
+// Cursor más grande sobre elementos interactivos
+document.addEventListener('mouseover', e => {
+  if (e.target.closest('button, .option')) {
+    const dot = document.getElementById('cursorDot');
+    if (dot) {
+      dot.style.width = '14px';
+      dot.style.height = '14px';
+      dot.style.background = 'transparent';
+      dot.style.border = '2px solid #e8ff3c';
+    }
+  }
+});
+
+document.addEventListener('mouseout', e => {
+  if (e.target.closest('button, .option')) {
+    const dot = document.getElementById('cursorDot');
+    if (dot) {
+      dot.style.width = '6px';
+      dot.style.height = '6px';
+      dot.style.background = '#e8ff3c';
+      dot.style.border = 'none';
+    }
+  }
+});
+
+/* ---------- PERSONAJES-APP ESCONDIDOS ---------- */
+
+const CHARACTER_APPS = [
+  // Adobe Suite
+  { name: 'Ps', color: '#31a8ff', bg: '#001e36', label: 'Photoshop' },
+  { name: 'Ai', color: '#ff9a00', bg: '#330000', label: 'Illustrator' },
+  { name: 'Ae', color: '#9999ff', bg: '#00005b', label: 'After Effects' },
+  { name: 'Id', color: '#ff3366', bg: '#49021f', label: 'InDesign' },
+  { name: 'Pr', color: '#9999ff', bg: '#00005b', label: 'Premiere' },
+  { name: 'Lr', color: '#31a8ff', bg: '#001e36', label: 'Lightroom' },
+  { name: 'Xd', color: '#ff61f6', bg: '#2e001f', label: 'XD' },
+  { name: 'Dn', color: '#ff61f6', bg: '#2e001f', label: 'Dimension' },
+  // Editores/herramientas
+  { name: 'Cc', color: '#000', bg: '#fff', label: 'CapCut', special: 'capcut' },
+  { name: 'Fg', color: '#9999ff', bg: '#1a0a33', label: 'Figma' },
+  // IA / Productividad
+  { name: 'Cl', color: '#d97757', bg: '#1a0f0a', label: 'Claude', special: 'claude' },
+  { name: 'No', color: '#fff', bg: '#191919', label: 'Notion', special: 'notion' },
+  // Íconos extra (con iconType)
+  { iconType: 'chrome', color: '#fff', bg: '#0a0a0a', label: 'Chrome' },
+  { iconType: 'camera', color: '#fff', bg: '#1a1a1a', label: 'Cámara' },
+  { iconType: 'mail', color: '#fff', bg: '#0a1a2a', label: 'Email' },
+  { iconType: 'instagram', color: '#fff', bg: '#2a0a2a', label: 'Instagram' },
+  { iconType: 'tiktok', color: '#fff', bg: '#000', label: 'TikTok' },
+  { iconType: 'youtube', color: '#fff', bg: '#1a0000', label: 'YouTube' },
+  { iconType: 'spotify', color: '#1db954', bg: '#0a1a0f', label: 'Spotify' },
+  { iconType: 'folder', color: '#e8ff3c', bg: '#1a1a0a', label: 'Carpeta' },
+  { iconType: 'play', color: '#fff', bg: '#0a0a1a', label: 'Play' },
+  { iconType: 'heart', color: '#ff3366', bg: '#1a0a0f', label: 'Like' },
+];
+
+const charactersCanvas = document.getElementById('charactersCanvas');
+const charCtx = charactersCanvas ? charactersCanvas.getContext('2d') : null;
+
+let characters = [];
+let lastTime = performance.now();
+
+function resizeCharactersCanvas() {
+  if (!charactersCanvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  charactersCanvas.width = window.innerWidth * dpr;
+  charactersCanvas.height = window.innerHeight * dpr;
+  charactersCanvas.style.width = window.innerWidth + 'px';
+  charactersCanvas.style.height = window.innerHeight + 'px';
+  if (charCtx) charCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function initCharacters() {
+  if (!charactersCanvas) return;
+  resizeCharactersCanvas();
+
+  const isMobile = window.innerWidth < 640;
+  // Más personajes con repeticiones permitidas
+  const count = isMobile ? 14 : 28;
+  characters = [];
+
+  for (let i = 0; i < count; i++) {
+    // Selección aleatoria con repeticiones permitidas
+    const app = CHARACTER_APPS[Math.floor(Math.random() * CHARACTER_APPS.length)];
+    characters.push({
+      app,
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      vx: 0,
+      vy: 0,
+      size: isMobile ? 32 + Math.random() * 14 : 42 + Math.random() * 20,
+      rotation: (Math.random() - 0.5) * 0.3,
+      rotationSpeed: 0,
+      scared: 0,
+      blinkTime: Math.random() * 100,
+      bobOffset: Math.random() * Math.PI * 2,
+      eyeDir: 0,
+      jumpY: 0,
+      lastScreamTime: 0,
+      screamOpacity: 0,
+      hideTimer: 0,
+      visible: true,
+    });
+  }
+}
+
+function drawAppIcon(ctx, iconType, color, size) {
+  // Coordenadas relativas a (0, 0) que es el centro del cuadrado;
+  // pintamos arriba del centro porque luego van los ojos abajo
+  const cy = -size * 0.12;
+  const s = size * 0.32; // tamaño del ícono
+
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.5, size * 0.04);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (iconType === 'chrome') {
+    // Círculo exterior con 3 sectores
+    const r = s * 0.55;
+    // Anillos azul/rojo/verde/amarillo (simplificados)
+    ctx.fillStyle = '#34a853'; // verde
+    ctx.beginPath();
+    ctx.arc(0, cy, r, Math.PI * 0.83, Math.PI * 1.5);
+    ctx.lineTo(0, cy);
+    ctx.fill();
+
+    ctx.fillStyle = '#fbbc04'; // amarillo
+    ctx.beginPath();
+    ctx.arc(0, cy, r, Math.PI * 1.5, Math.PI * 2.17);
+    ctx.lineTo(0, cy);
+    ctx.fill();
+
+    ctx.fillStyle = '#ea4335'; // rojo
+    ctx.beginPath();
+    ctx.arc(0, cy, r, Math.PI * 2.17, Math.PI * 2.83);
+    ctx.lineTo(0, cy);
+    ctx.fill();
+
+    ctx.fillStyle = '#4285f4'; // azul (centro)
+    ctx.beginPath();
+    ctx.arc(0, cy, r * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(0, cy, r * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (iconType === 'camera') {
+    // Cámara: cuerpo + lente
+    const w = s * 1.1, h = s * 0.75;
+    ctx.fillStyle = color;
+    // Top peq
+    ctx.fillRect(-w * 0.25, cy - h * 0.7, w * 0.5, h * 0.25);
+    drawRoundRect(ctx, -w / 2, cy - h / 2, w, h, s * 0.12);
+    ctx.fill();
+    // Lente
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(0, cy, h * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(0, cy, h * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+    // Flash
+    ctx.fillStyle = '#000';
+    ctx.fillRect(w * 0.32, cy - h * 0.3, s * 0.1, s * 0.1);
+  } else if (iconType === 'mail') {
+    // Sobre
+    const w = s * 1.2, h = s * 0.78;
+    ctx.fillStyle = color;
+    drawRoundRect(ctx, -w / 2, cy - h / 2, w, h, s * 0.08);
+    ctx.fill();
+    // Línea "V" del sobre
+    ctx.strokeStyle = '#0a1a2a';
+    ctx.lineWidth = size * 0.04;
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 + s * 0.08, cy - h / 2 + s * 0.08);
+    ctx.lineTo(0, cy + h * 0.1);
+    ctx.lineTo(w / 2 - s * 0.08, cy - h / 2 + s * 0.08);
+    ctx.stroke();
+  } else if (iconType === 'instagram') {
+    // Cuadrado redondeado con círculo
+    const r = s * 0.5;
+    ctx.strokeStyle = '#ff3366';
+    ctx.lineWidth = size * 0.06;
+    drawRoundRect(ctx, -r, cy - r, r * 2, r * 2, s * 0.2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, cy, r * 0.5, 0, Math.PI * 2);
+    ctx.stroke();
+    // Punto sup derecha
+    ctx.fillStyle = '#ff3366';
+    ctx.beginPath();
+    ctx.arc(r * 0.55, cy - r * 0.55, s * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (iconType === 'tiktok') {
+    // Nota musical estilo TikTok con tres colores
+    ctx.font = `900 ${size * 0.55}px Poppins, sans-serif`;
+    ctx.fillStyle = '#25f4ee';
+    ctx.fillText('♪', -size * 0.04, cy + size * 0.02);
+    ctx.fillStyle = '#fe2c55';
+    ctx.fillText('♪', size * 0.04, cy - size * 0.02);
+    ctx.fillStyle = '#fff';
+    ctx.fillText('♪', 0, cy);
+  } else if (iconType === 'youtube') {
+    // Rectángulo redondeado rojo con triángulo blanco
+    const w = s * 1.3, h = s * 0.9;
+    ctx.fillStyle = '#ff0000';
+    drawRoundRect(ctx, -w / 2, cy - h / 2, w, h, s * 0.15);
+    ctx.fill();
+    // Triángulo play
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.18, cy - s * 0.25);
+    ctx.lineTo(-s * 0.18, cy + s * 0.25);
+    ctx.lineTo(s * 0.28, cy);
+    ctx.closePath();
+    ctx.fill();
+  } else if (iconType === 'spotify') {
+    // Círculo verde con líneas de onda
+    ctx.fillStyle = '#1db954';
+    ctx.beginPath();
+    ctx.arc(0, cy, s * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = size * 0.045;
+    ctx.lineCap = 'round';
+    [0.15, 0.05, -0.05].forEach((offsetY, i) => {
+      const radius = s * (0.35 - i * 0.08);
+      ctx.beginPath();
+      ctx.arc(0, cy + s * offsetY + s * 0.1, radius, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    });
+  } else if (iconType === 'folder') {
+    // Carpeta
+    const w = s * 1.2, h = s * 0.85;
+    ctx.fillStyle = color;
+    // Pestaña
+    drawRoundRect(ctx, -w / 2, cy - h / 2, w * 0.45, s * 0.18, s * 0.05);
+    ctx.fill();
+    // Cuerpo
+    drawRoundRect(ctx, -w / 2, cy - h / 2 + s * 0.1, w, h * 0.85, s * 0.08);
+    ctx.fill();
+    // Línea interna
+    ctx.strokeStyle = '#000';
+    ctx.globalAlpha = 0.3;
+    ctx.lineWidth = size * 0.025;
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 + s * 0.15, cy - h / 2 + s * 0.25);
+    ctx.lineTo(w / 2 - s * 0.15, cy - h / 2 + s * 0.25);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  } else if (iconType === 'play') {
+    // Triángulo de play en círculo
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(0, cy, s * 0.6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.2, cy - s * 0.3);
+    ctx.lineTo(-s * 0.2, cy + s * 0.3);
+    ctx.lineTo(s * 0.3, cy);
+    ctx.closePath();
+    ctx.fill();
+  } else if (iconType === 'heart') {
+    // Corazón
+    ctx.fillStyle = color;
+    const hs = s * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(0, cy + hs * 0.7);
+    ctx.bezierCurveTo(-hs * 1.5, cy - hs * 0.3, -hs * 0.6, cy - hs * 1.1, 0, cy - hs * 0.3);
+    ctx.bezierCurveTo(hs * 0.6, cy - hs * 1.1, hs * 1.5, cy - hs * 0.3, 0, cy + hs * 0.7);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawAppCharacter(ctx, char) {
+  const { app, x, y, size, rotation, scared, blinkTime, bobOffset, eyeDir, jumpY, screamOpacity } = char;
+
+  ctx.save();
+
+  // Opacidad base muy baja en la oscuridad, sube al ser iluminado
+  // Calcular distancia al cursor para iluminación
+  const dx = cursorX - x;
+  const dy = cursorY - y;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  const lightRadius = 240;
+  const lightFactor = Math.max(0, 1 - dist / lightRadius);
+
+  // Opacidad final: muy oscuros cuando lejos, visibles cuando iluminados
+  const baseOpacity = 0.08;
+  const opacity = baseOpacity + lightFactor * 0.92;
+
+  ctx.globalAlpha = opacity;
+
+  // Posición con bob (respiración) y jump (susto)
+  const bobY = Math.sin(performance.now() * 0.002 + bobOffset) * 2;
+  const finalY = y + bobY - jumpY;
+
+  ctx.translate(x, finalY);
+  ctx.rotate(rotation);
+
+  const half = size / 2;
+  const radius = size * 0.22;
+
+  // Sombra debajo
+  ctx.save();
+  ctx.globalAlpha = opacity * 0.35;
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.ellipse(0, half + 6 + jumpY, half * 0.7, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Cuerpo del cuadrado (estilo Adobe app)
+  ctx.fillStyle = app.bg;
+  drawRoundRect(ctx, -half, -half, size, size, radius);
+  ctx.fill();
+
+  // Borde sutil
+  ctx.strokeStyle = app.color;
+  ctx.lineWidth = 2;
+  drawRoundRect(ctx, -half, -half, size, size, radius);
+  ctx.stroke();
+
+  // Letras o ícono del logo
+  ctx.fillStyle = app.color;
+  ctx.font = `900 ${size * 0.42}px Poppins, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  if (app.iconType) {
+    drawAppIcon(ctx, app.iconType, app.color, size);
+  } else if (app.special === 'claude') {
+    ctx.font = `900 ${size * 0.55}px Poppins, sans-serif`;
+    ctx.fillText('✦', 0, -size * 0.12);
+  } else if (app.special === 'notion') {
+    ctx.font = `900 ${size * 0.5}px Georgia, serif`;
+    ctx.fillText('N', 0, -size * 0.12);
+  } else if (app.special === 'capcut') {
+    ctx.font = `900 ${size * 0.36}px Poppins, sans-serif`;
+    ctx.fillText('Cc', 0, -size * 0.12);
+  } else {
+    ctx.fillText(app.name, 0, -size * 0.12);
+  }
+
+  // Ojitos (caras de personajes)
+  const eyeY = size * 0.12;
+  const eyeSpacing = size * 0.18;
+  const blinking = Math.sin(blinkTime) > 0.97;
+
+  ctx.fillStyle = '#fff';
+  if (!blinking) {
+    // Ojo izquierdo
+    ctx.beginPath();
+    ctx.arc(-eyeSpacing, eyeY, size * 0.07, 0, Math.PI * 2);
+    ctx.fill();
+    // Ojo derecho
+    ctx.beginPath();
+    ctx.arc(eyeSpacing, eyeY, size * 0.07, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pupilas (miran al cursor)
+    ctx.fillStyle = '#000';
+    const pupilOffset = size * 0.025;
+    const angle = Math.atan2(dy, dx);
+    const pupilX = Math.cos(angle) * pupilOffset;
+    const pupilY = Math.sin(angle) * pupilOffset;
+    ctx.beginPath();
+    ctx.arc(-eyeSpacing + pupilX, eyeY + pupilY, size * 0.035, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(eyeSpacing + pupilX, eyeY + pupilY, size * 0.035, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Ojos cerrados
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-eyeSpacing - size * 0.06, eyeY);
+    ctx.lineTo(-eyeSpacing + size * 0.06, eyeY);
+    ctx.moveTo(eyeSpacing - size * 0.06, eyeY);
+    ctx.lineTo(eyeSpacing + size * 0.06, eyeY);
+    ctx.stroke();
+  }
+
+  // Boca según estado de susto
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  if (scared > 0.5) {
+    // Boca de O (asustado)
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(0, size * 0.28, size * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (scared > 0.15) {
+    // Boca recta nerviosa
+    ctx.moveTo(-size * 0.08, size * 0.28);
+    ctx.lineTo(size * 0.08, size * 0.28);
+    ctx.stroke();
+  } else {
+    // Sonrisita
+    ctx.beginPath();
+    ctx.arc(0, size * 0.22, size * 0.08, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+  // Emoji de susto "!" flotando arriba
+  if (screamOpacity > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = screamOpacity * opacity;
+    ctx.fillStyle = '#e8ff3c';
+    ctx.font = `900 ${size * 0.6}px Poppins, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('!', x, y - size * 0.9 - (1 - screamOpacity) * 20);
+    ctx.restore();
+  }
+}
+
+function drawRoundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function updateCharacters(dt) {
+  const fearRadius = 220;
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+
+  characters.forEach(char => {
+    const dx = char.x - cursorX;
+    const dy = char.y - cursorY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    char.blinkTime += dt * 0.04;
+    char.bobOffset += dt * 0.001;
+
+    // ¿Está dentro del radio de luz/miedo?
+    if (dist < fearRadius) {
+      // Asustarse y huir
+      const fear = 1 - (dist / fearRadius);
+      char.scared = Math.min(1, char.scared + fear * 0.08);
+
+      // Fuerza de escape (más fuerte mientras más cerca)
+      const angle = Math.atan2(dy, dx);
+      const escapeForce = fear * 0.6;
+      char.vx += Math.cos(angle) * escapeForce;
+      char.vy += Math.sin(angle) * escapeForce;
+
+      // Rotación nerviosa
+      char.rotationSpeed += (Math.random() - 0.5) * 0.02;
+
+      // Salto al asustarse fuerte
+      if (fear > 0.5 && char.jumpY < 2) {
+        char.jumpY = 8 + fear * 6;
+        char.lastScreamTime = performance.now();
+        char.screamOpacity = 1;
+      }
+    } else {
+      // Calmarse lentamente
+      char.scared = Math.max(0, char.scared - 0.02);
+      // Fricción
+      char.vx *= 0.92;
+      char.vy *= 0.92;
+      char.rotationSpeed *= 0.9;
+
+      // Pequeño deambular aleatorio cuando está calmado
+      if (Math.random() < 0.002) {
+        char.vx += (Math.random() - 0.5) * 0.3;
+        char.vy += (Math.random() - 0.5) * 0.3;
+      }
+    }
+
+    // Limitar velocidad
+    const maxSpeed = 8;
+    const speed = Math.sqrt(char.vx * char.vx + char.vy * char.vy);
+    if (speed > maxSpeed) {
+      char.vx = (char.vx / speed) * maxSpeed;
+      char.vy = (char.vy / speed) * maxSpeed;
+    }
+
+    // Aplicar movimiento
+    char.x += char.vx;
+    char.y += char.vy;
+    char.rotation += char.rotationSpeed;
+    char.rotation *= 0.95;
+
+    // Volver al suelo del jump
+    char.jumpY *= 0.85;
+
+    // Fade del emoji de susto
+    char.screamOpacity *= 0.96;
+
+    // Rebote en bordes con efecto "huir hacia adentro"
+    const margin = 30;
+    if (char.x < margin) { char.x = margin; char.vx = Math.abs(char.vx) * 0.5; }
+    if (char.x > W - margin) { char.x = W - margin; char.vx = -Math.abs(char.vx) * 0.5; }
+    if (char.y < margin + 60) { char.y = margin + 60; char.vy = Math.abs(char.vy) * 0.5; }
+    if (char.y > H - margin) { char.y = H - margin; char.vy = -Math.abs(char.vy) * 0.5; }
+
+    // Si están muy asustados y aún cerca del cursor, teletransportarse cuando salen del frame
+    // (efecto "esconderse" - reaparecen lejos del cursor en una zona oscura)
+    if (char.scared > 0.7 && dist < 80) {
+      // Buscar nueva posición lejos del cursor
+      let attempts = 0;
+      let newX, newY, newDist;
+      do {
+        newX = Math.random() * (W - 100) + 50;
+        newY = Math.random() * (H - 200) + 100;
+        newDist = Math.sqrt((newX - cursorX) ** 2 + (newY - cursorY) ** 2);
+        attempts++;
+      } while (newDist < 350 && attempts < 10);
+
+      if (attempts < 10) {
+        char.x = newX;
+        char.y = newY;
+        char.vx = 0;
+        char.vy = 0;
+        char.scared = 0.3;
+      }
+    }
+  });
+}
+
+function renderCharacters() {
+  if (!charCtx) return;
+  charCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  characters.forEach(char => drawAppCharacter(charCtx, char));
+}
+
+function charactersLoop(now) {
+  const dt = Math.min(now - lastTime, 32);
+  lastTime = now;
+  updateCharacters(dt);
+  renderCharacters();
+  requestAnimationFrame(charactersLoop);
+}
+
+// Inicializar personajes
+if (charactersCanvas && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  initCharacters();
+  window.addEventListener('resize', () => {
+    resizeCharactersCanvas();
+  });
+  requestAnimationFrame(charactersLoop);
+}
+
+/* ---------- NAVEGACIÓN ENTRE PANTALLAS ---------- */
+
+function goToScreen(screenId, sectionIdx = null) {
+  const current = document.querySelector('.screen.active');
+  if (current && current.id !== screenId) {
+    current.classList.add('exiting');
+    setTimeout(() => {
+      current.classList.remove('active', 'exiting');
+      activateScreen(screenId, sectionIdx);
+    }, 400);
+  } else {
+    activateScreen(screenId, sectionIdx);
+  }
+}
+
+function activateScreen(screenId, sectionIdx) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(screenId);
+  target.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (screenId === 'screen-section' && sectionIdx !== null) {
+    renderSection(sectionIdx);
+  } else if (screenId === 'screen-ruletas') {
+    renderRuletas();
+  } else if (screenId === 'screen-results') {
+    renderResults();
+  }
+
+  updateProgress();
+}
+
+/* ---------- RENDER DE SECCIONES ---------- */
+
+function renderSection(idx) {
+  const sec = SECTIONS[idx];
+  const target = document.getElementById('screen-section');
+
+  // Inicializar currentQuestion para esta sección si no existe
+  if (state.currentQuestion[sec.id] === undefined) {
+    state.currentQuestion[sec.id] = 0;
+  }
+
+  // Mezclar opciones una sola vez por pregunta y guardarlas en estado
+  if (!sec._shuffledOptions) {
+    sec._shuffledOptions = sec.questions.map(q => shuffle(q.options));
+  }
+
+  let html = `
+    <div class="sec-header">
+      <div class="sec-num">${sec.num}</div>
+      <div>
+        <div class="sec-icon">${sec.icon}</div>
+        <h2 class="sec-title">${sec.title}</h2>
+      </div>
+    </div>
+    <p class="sec-desc">${sec.desc}</p>
+    <div class="sec-intro">${sec.intro}</div>
+    <div class="question-status">
+      Pregunta <strong id="qProgress">${state.currentQuestion[sec.id] + 1}</strong> de <strong>${sec.questions.length}</strong>
+    </div>
+  `;
+
+  sec.questions.forEach((q, qIdx) => {
+    const key = `s${idx}q${qIdx}`;
+    const answered = state.answers[key];
+    const isCurrent = qIdx === state.currentQuestion[sec.id];
+    const isPast = qIdx < state.currentQuestion[sec.id];
+    const isFuture = qIdx > state.currentQuestion[sec.id];
+
+    const shuffled = sec._shuffledOptions[qIdx];
+
+    let cls = 'question';
+    if (isFuture) cls += ' locked-future';
+
+    html += `<div class="${cls}" data-q-idx="${qIdx}" id="q-${idx}-${qIdx}">`;
+    html += `<div class="q-meta">
+      <div class="q-badge">Pregunta ${qIdx + 1}</div>
+      ${isFuture ? '<div class="q-lock-icon">🔒</div>' : ''}
+    </div>`;
+    html += `<div class="q-text">${q.text}</div>`;
+    html += `<div class="options">`;
+    shuffled.forEach((opt, oIdx) => {
+      const letter = String.fromCharCode(65 + oIdx);
+      let optCls = 'option';
+      if (answered) {
+        optCls += ' locked';
+        if (opt.correct) optCls += ' opt-correct';
+        else if (answered.selectedOption === oIdx) optCls += ' opt-wrong';
+        else optCls += ' opt-dim';
+      }
+      html += `<button class="${optCls}" data-key="${key}" data-sec-idx="${idx}" data-q-idx="${qIdx}" data-opt-idx="${oIdx}" data-correct="${opt.correct}">
+        <span class="option-letter">${letter}</span>
+        <span>${opt.text}</span>
+      </button>`;
+    });
+    html += `</div>`;
+
+    // Feedback box
+    if (answered) {
+      if (answered.correct) {
+        html += `<div class="feedback-box success visible">
+          <div class="feedback-title">✓ Excelente decisión</div>
+          ${getPositiveFeedback()}
+        </div>`;
+      } else {
+        html += `<div class="feedback-box visible">
+          <div class="feedback-title">✗ Por qué no era la mejor opción</div>
+          ${q.feedback}
+        </div>`;
+      }
+    } else {
+      html += `<div class="feedback-box" id="fb-${idx}-${qIdx}"></div>`;
+    }
+
+    html += `</div>`;
+  });
+
+  // Navegación
+  const allAnswered = sec.questions.every((_, qIdx) => state.answers[`s${idx}q${qIdx}`]);
+  const isLastSection = idx === SECTIONS.length - 1;
+
+  html += `<div class="nav-bar">
+    <div></div>
+    <button class="btn-nav primary" id="btnNext" ${!allAnswered ? 'disabled' : ''}>
+      ${isLastSection ? 'Ir a la prueba final →' : 'Siguiente sección →'}
+    </button>
+  </div>`;
+
+  // Dots
+  html += `<div class="nav-dots">`;
+  for (let i = 0; i < SECTIONS.length + 1; i++) {
+    let dotCls = 'nav-dot';
+    if (i === idx) dotCls += ' active';
+    else if (i < idx) dotCls += ' completed';
+    html += `<div class="${dotCls}"></div>`;
+  }
+  html += `</div>`;
+
+  target.innerHTML = html;
+
+  // Bind opciones
+  target.querySelectorAll('.option:not(.locked)').forEach(btn => {
+    on(btn, () => handleOptionClick(btn));
+  });
+
+  // Bind next
+  const btnNext = document.getElementById('btnNext');
+  if (btnNext) {
+    on(btnNext, () => {
+      if (idx < SECTIONS.length - 1) {
+        state.section = idx + 1;
+        goToScreen('screen-section', idx + 1);
+      } else {
+        state.section = SECTIONS.length;
+        goToScreen('screen-ruletas');
+      }
+    });
+  }
+}
+
+function getPositiveFeedback() {
+  const messages = [
+    '¡Felicitaciones! Identificaste la respuesta más estratégica. Este tipo de pensamiento es lo que diferencia a un creativo profesional de uno reactivo.',
+    '¡Excelente criterio! Tomaste la decisión que protege tanto el objetivo del cliente como tu trabajo. Sigue así.',
+    '¡Muy bien! Esta era la opción correcta. Demostraste capacidad de leer el contexto antes de actuar.',
+    '¡Acierto! La elegiste por la razón correcta — entendiste el problema antes de saltar a la solución.',
+    '¡Perfecto! Esa era la respuesta más completa y estratégica. Tu criterio profesional está afinado.',
+    '¡Bien hecho! Elegiste mirar el problema en lugar de reaccionar al síntoma. Eso vale oro en producción real.',
+  ];
+  return messages[Math.floor(Math.random() * messages.length)];
+}
+
+function handleOptionClick(btn) {
+  const key = btn.dataset.key;
+  if (state.answers[key]) return;
+
+  const secIdx = parseInt(btn.dataset.secIdx);
+  const qIdx = parseInt(btn.dataset.qIdx);
+  const optIdx = parseInt(btn.dataset.optIdx);
+  const isCorrect = btn.dataset.correct === 'true';
+  const sec = SECTIONS[secIdx];
+  const q = sec.questions[qIdx];
+
+  state.answers[key] = {
+    correct: isCorrect,
+    selectedOption: optIdx,
+  };
+
+  if (isCorrect) {
+    state.correctCount++;
+  }
+
+  // Bloquear todas las opciones de esta pregunta
+  const questionEl = document.getElementById(`q-${secIdx}-${qIdx}`);
+  const allOpts = questionEl.querySelectorAll('.option');
+  allOpts.forEach(o => {
+    o.classList.add('locked');
+    const oCorrect = o.dataset.correct === 'true';
+    const oOptIdx = parseInt(o.dataset.optIdx);
+    if (oCorrect) {
+      o.classList.add('opt-correct');
+    } else if (oOptIdx === optIdx) {
+      o.classList.add('opt-wrong');
+    } else {
+      o.classList.add('opt-dim');
+    }
+  });
+
+  // Mostrar feedback
+  const fb = document.getElementById(`fb-${secIdx}-${qIdx}`);
+  if (isCorrect) {
+    fb.className = 'feedback-box success visible';
+    fb.innerHTML = `<div class="feedback-title">✓ Excelente decisión</div>${getPositiveFeedback()}`;
+    showToast('¡Correcto!', 'success');
+  } else {
+    fb.className = 'feedback-box visible';
+    fb.innerHTML = `<div class="feedback-title">✗ Por qué no era la mejor opción</div>${q.feedback}`;
+    showToast('Revisa el feedback', 'error');
+  }
+
+  // Desbloquear siguiente pregunta
+  setTimeout(() => {
+    if (qIdx + 1 < sec.questions.length) {
+      state.currentQuestion[sec.id] = qIdx + 1;
+      const nextQ = document.getElementById(`q-${secIdx}-${qIdx + 1}`);
+      if (nextQ) {
+        nextQ.classList.remove('locked-future');
+        nextQ.classList.add('unlocking');
+        // Quitar ícono de candado
+        const lockIcon = nextQ.querySelector('.q-lock-icon');
+        if (lockIcon) lockIcon.remove();
+        // Update qProgress
+        const progEl = document.getElementById('qProgress');
+        if (progEl) progEl.textContent = (qIdx + 2);
+        // Scroll suave a la siguiente
+        setTimeout(() => {
+          nextQ.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 400);
+      }
+    } else {
+      // Última pregunta respondida, habilitar botón siguiente
+      const allAnswered = sec.questions.every((_, qI) => state.answers[`s${secIdx}q${qI}`]);
+      if (allAnswered) {
+        const btnNext = document.getElementById('btnNext');
+        if (btnNext) {
+          btnNext.disabled = false;
+          setTimeout(() => {
+            btnNext.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 600);
+        }
+      }
+    }
+  }, 600);
+}
+
+/* ---------- RENDER DE RULETAS ---------- */
+
+function renderRuletas() {
+  const target = document.getElementById('screen-ruletas');
+
+  let html = `
+    <div class="sec-header">
+      <div class="sec-num">★</div>
+      <div>
+        <div class="sec-icon">🎯</div>
+        <h2 class="sec-title">Prueba Creativa Final</h2>
+      </div>
+    </div>
+    <p class="sec-desc">Cuatro ruletas definen tu reto. Cliente, programa, estilo de subtítulos y duración.</p>
+    <div class="sec-intro">Gira las ruletas en orden. Solo se desbloquea la siguiente cuando termina la anterior. El resultado define lo que tendrás que producir.</div>
+    <div class="ruletas-grid">
+  `;
+
+  WHEEL_CONFIGS.forEach((wc, i) => {
+    const isUnlocked = unlockedWheels[i];
+    const result = state.spins[i];
+    html += `<div class="ruleta-card ${!isUnlocked ? 'ruleta-disabled' : ''} ${result ? 'ruleta-complete' : ''}" id="ruleta-${i}">
+      <div class="ruleta-label">${wc.label}</div>
+      <div class="ruleta-canvas-wrap">
+        <div class="ruleta-pointer"></div>
+        <canvas id="wheel-${i}" width="260" height="260"></canvas>
+      </div>
+      <div class="ruleta-result ${result ? '' : 'empty'}" id="result-${i}">${result || 'Sin girar'}</div>
+      <button class="btn-spin" id="spin-${i}" ${!isUnlocked || result ? 'disabled' : ''}>${result ? 'Listo ✓' : 'Girar'}</button>
+    </div>`;
+  });
+
+  html += `</div>`;
+
+  // Asignación
+  const allSpun = state.spunCount === 4;
+  html += `<div class="assignment-card ${allSpun ? 'visible' : ''}" id="assignment">
+    <div class="assignment-eyebrow">Tu reto creativo</div>
+    <div class="assignment-title">Esto es lo que vas a producir</div>
+    <div class="assignment-grid">
+      <div class="assignment-item">
+        <div class="assignment-item-label">Cliente</div>
+        <div class="assignment-item-value">${state.spins[0] || '—'}</div>
+      </div>
+      <div class="assignment-item">
+        <div class="assignment-item-label">Programa</div>
+        <div class="assignment-item-value">${state.spins[1] || '—'}</div>
+      </div>
+      <div class="assignment-item">
+        <div class="assignment-item-label">Estilo Subtítulos</div>
+        <div class="assignment-item-value">${state.spins[2] || '—'}</div>
+      </div>
+      <div class="assignment-item">
+        <div class="assignment-item-label">Duración</div>
+        <div class="assignment-item-value">${state.spins[3] || '—'}</div>
+      </div>
+    </div>
+    <div class="assignment-brief">
+      <strong>El brief:</strong> Vas a producir un video de <strong>${state.spins[3] || '[duración]'}</strong> para <strong>${state.spins[0] || '[cliente]'}</strong> editando en <strong>${state.spins[1] || '[programa]'}</strong>, con el <strong>estilo gráfico de subtítulos de ${state.spins[2] || '[referencia]'}</strong>.
+      <br><br>
+      Céntrate en una <strong>edición limpia</strong>, con <strong>textos dinámicos</strong> que siguen la línea gráfica del cliente. Toma como <strong>referencia el perfil de Instagram</strong> de la marca para mantener coherencia visual, tipografías, paleta de colores y tono general. La pieza tiene que sentirse parte de su feed, no una intervención ajena. Los subtítulos deben seguir el estilo gráfico de <strong>${state.spins[2] || '[referencia]'}</strong>.
+    </div>
+  </div>`;
+
+  html += `<div class="nav-bar">
+    <div></div>
+    <button class="btn-nav primary" id="btnFinish" ${!allSpun ? 'disabled' : ''}>Ver Resultados →</button>
+  </div>`;
+
+  html += `<div class="nav-dots">`;
+  for (let i = 0; i < SECTIONS.length + 1; i++) {
+    let dotCls = 'nav-dot';
+    if (i === SECTIONS.length) dotCls += ' active';
+    else dotCls += ' completed';
+    html += `<div class="${dotCls}"></div>`;
+  }
+  html += `</div>`;
+
+  target.innerHTML = html;
+
+  // Dibujar las ruletas
+  WHEEL_CONFIGS.forEach((wc, i) => {
+    drawWheel(`wheel-${i}`, wc.segments, wheelAngles[i]);
+  });
+
+  // Bind spin buttons
+  WHEEL_CONFIGS.forEach((wc, i) => {
+    const btn = document.getElementById(`spin-${i}`);
+    if (btn && !btn.disabled) {
+      on(btn, () => spinWheel(i));
+    }
+  });
+
+  // Bind finish
+  const btnFinish = document.getElementById('btnFinish');
+  if (btnFinish) {
+    on(btnFinish, () => {
+      state.section = SECTIONS.length + 1;
+      goToScreen('screen-results');
+    });
+  }
+}
+
+function drawWheel(canvasId, segments, angleOffset) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const cx = 130, cy = 130, r = 120;
+  ctx.clearRect(0, 0, 260, 260);
+
+  const n = segments.length;
+  const segAngle = (Math.PI * 2) / n;
+
+  segments.forEach((seg, i) => {
+    const start = i * segAngle + angleOffset - Math.PI / 2;
+    const end = start + segAngle;
+
+    // Sector
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, start, end);
+    ctx.closePath();
+
+    const grad = ctx.createRadialGradient(cx, cy, 30, cx, cy, r);
+    if (i % 2 === 0) {
+      grad.addColorStop(0, '#181818');
+      grad.addColorStop(1, '#0d0d0d');
+    } else {
+      grad.addColorStop(0, '#222');
+      grad.addColorStop(1, '#111');
+    }
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.strokeStyle = '#2a2a2a';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Texto
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + segAngle / 2);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#e0e0e0';
+    ctx.font = '600 12px Poppins, sans-serif';
+    const text = seg.length > 13 ? seg.slice(0, 11) + '…' : seg;
+    ctx.fillText(text, r - 14, 4);
+    ctx.restore();
+  });
+
+  // Círculo central
+  ctx.beginPath();
+  ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+  ctx.fillStyle = '#000';
+  ctx.fill();
+  ctx.strokeStyle = '#e8ff3c';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Punto central
+  ctx.beginPath();
+  ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+  ctx.fillStyle = '#e8ff3c';
+  ctx.fill();
+}
+
+function spinWheel(wheelIdx) {
+  if (wheelSpinning[wheelIdx] || state.spins[wheelIdx]) return;
+  wheelSpinning[wheelIdx] = true;
+
+  const wc = WHEEL_CONFIGS[wheelIdx];
+  const n = wc.segments.length;
+  const segAngle = (Math.PI * 2) / n;
+
+  // Determinar índice objetivo
+  let targetIdx;
+  if (wc.restrictedTo) {
+    // La ruleta cae aleatoriamente solo entre los índices permitidos
+    const pick = wc.restrictedTo[Math.floor(Math.random() * wc.restrictedTo.length)];
+    targetIdx = pick;
+  } else if (wc.fixed) {
+    targetIdx = wc.fixedIndex;
+  } else {
+    targetIdx = Math.floor(Math.random() * n);
+  }
+
+  // Ángulo objetivo: el centro del sector targetIdx debe quedar arriba (en -PI/2)
+  // El sector i ocupa de [i*segAngle - PI/2, (i+1)*segAngle - PI/2] cuando angleOffset=0
+  // Su centro está en (i + 0.5) * segAngle - PI/2
+  // Queremos que ese centro quede en -PI/2 (arriba bajo el puntero)
+  // Por tanto: angleOffset + (targetIdx + 0.5) * segAngle - PI/2 = -PI/2 + 2*PI*k
+  // angleOffset = -(targetIdx + 0.5) * segAngle + 2*PI*k
+
+  const extraSpins = 5 + Math.floor(Math.random() * 3);
+  const finalAngle = (extraSpins * Math.PI * 2) - ((targetIdx + 0.5) * segAngle);
+
+  // Pequeño jitter para que no caiga exactamente en el centro del sector
+  const jitter = (Math.random() - 0.5) * segAngle * 0.4;
+  const targetAngle = finalAngle + jitter;
+
+  const startAngle = wheelAngles[wheelIdx];
+  const duration = 3800;
+  const startTime = performance.now();
+
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function animate(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(elapsed / duration, 1);
+    const eased = easeOutCubic(t);
+    wheelAngles[wheelIdx] = startAngle + (targetAngle - startAngle) * eased;
+    drawWheel(`wheel-${wheelIdx}`, wc.segments, wheelAngles[wheelIdx]);
+
+    if (t < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      wheelSpinning[wheelIdx] = false;
+      const resultText = wc.restrictedTo ? wc.segments[targetIdx] : (wc.fixed ? wc.fixedResult : wc.segments[targetIdx]);
+      state.spins[wheelIdx] = resultText;
+      state.spunCount++;
+
+      const resultEl = document.getElementById(`result-${wheelIdx}`);
+      if (resultEl) {
+        resultEl.textContent = resultText;
+        resultEl.classList.remove('empty');
+      }
+
+      const btn = document.getElementById(`spin-${wheelIdx}`);
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Listo ✓';
+      }
+
+      const card = document.getElementById(`ruleta-${wheelIdx}`);
+      if (card) card.classList.add('ruleta-complete');
+
+      // Desbloquear siguiente
+      if (wheelIdx + 1 < WHEEL_CONFIGS.length) {
+        unlockedWheels[wheelIdx + 1] = true;
+        const nextCard = document.getElementById(`ruleta-${wheelIdx + 1}`);
+        const nextBtn = document.getElementById(`spin-${wheelIdx + 1}`);
+        if (nextCard) nextCard.classList.remove('ruleta-disabled');
+        if (nextBtn) {
+          nextBtn.disabled = false;
+          on(nextBtn, () => spinWheel(wheelIdx + 1));
+        }
+        setTimeout(() => {
+          if (nextCard) nextCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 500);
+      }
+
+      // Si todas giradas
+      if (state.spunCount === 4) {
+        // Re-render para mostrar la asignación
+        setTimeout(() => {
+          renderRuletas();
+          setTimeout(() => {
+            const ac = document.getElementById('assignment');
+            if (ac) ac.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 400);
+        }, 600);
+      }
+    }
+  }
+
+  requestAnimationFrame(animate);
+}
+
+/* ---------- RENDER DE RESULTADOS ---------- */
+
+function renderResults() {
+  const target = document.getElementById('screen-results');
+  const total = state.correctCount;
+  const max = state.totalQuestions;
+  const pct = (total / max) * 100;
+
+  let verdict, verdictCls;
+  if (pct >= 85) { verdict = '⭐ Excepcional'; verdictCls = 'excepcional'; }
+  else if (pct >= 65) { verdict = '✦ Sólido con Potencial'; verdictCls = 'solido'; }
+  else if (pct >= 40) { verdict = '◈ En Desarrollo'; verdictCls = 'desarrollo'; }
+  else { verdict = '○ Perfil Inicial'; verdictCls = 'inicial'; }
+
+  // Por sección
+  const bySection = SECTIONS.map((sec, idx) => {
+    let correct = 0;
+    sec.questions.forEach((_, qIdx) => {
+      const a = state.answers[`s${idx}q${qIdx}`];
+      if (a && a.correct) correct++;
+    });
+    return { sec, correct, total: sec.questions.length };
+  });
+
+  let html = `
+    <div class="results">
+      <div class="results-eyebrow">Resultado Final</div>
+      <div class="results-score">${total}<span style="color:#444;font-size:0.5em;">/${max}</span></div>
+      <div class="results-sub">Aciertos sobre el total de preguntas</div>
+      <div class="verdict ${verdictCls}">${verdict}</div>
+      <div class="results-grid">
+  `;
+
+  bySection.forEach(({ sec, correct, total }) => {
+    const sPct = (correct / total) * 100;
+    html += `<div class="res-card">
+      <div class="res-card-head">
+        <div class="res-card-name">${sec.icon} ${sec.title}</div>
+        <div class="res-card-score">${correct}/${total}</div>
+      </div>
+      <div class="res-bar"><div class="res-bar-fill" data-pct="${sPct}"></div></div>
+      <div class="res-card-detail">${Math.round(sPct)}% de aciertos</div>
+    </div>`;
+  });
+
+  html += `</div>`;
+
+  // Asignación de ruletas
+  html += `<div class="assignment-card visible" style="text-align: left;">
+    <div class="assignment-eyebrow">Tu asignación creativa</div>
+    <div class="assignment-title" style="text-align: center;">Reto Final Asignado</div>
+    <div class="assignment-grid">
+      <div class="assignment-item">
+        <div class="assignment-item-label">Cliente</div>
+        <div class="assignment-item-value">${state.spins[0]}</div>
+      </div>
+      <div class="assignment-item">
+        <div class="assignment-item-label">Programa</div>
+        <div class="assignment-item-value">${state.spins[1]}</div>
+      </div>
+      <div class="assignment-item">
+        <div class="assignment-item-label">Estilo Subtítulos</div>
+        <div class="assignment-item-value">${state.spins[2]}</div>
+      </div>
+      <div class="assignment-item">
+        <div class="assignment-item-label">Duración</div>
+        <div class="assignment-item-value">${state.spins[3]}</div>
+      </div>
+    </div>
+    <div class="assignment-brief">
+      <strong>El reto:</strong> Produce un video de <strong>${state.spins[3]}</strong> para <strong>${state.spins[0]}</strong> editando en <strong>${state.spins[1]}</strong>, con el estilo gráfico de subtítulos de <strong>${state.spins[2]}</strong>.
+      <br><br>
+      <strong>Enfoque:</strong> Edición limpia con textos dinámicos siguiendo la línea gráfica del cliente. Usa el perfil de Instagram de la marca como referencia visual para tipografías, paleta de colores, tono y composición. La pieza debe sentirse coherente con su feed actual. Los subtítulos deben replicar el estilo gráfico de <strong>${state.spins[2]}</strong>.
+    </div>
+  </div>`;
+
+  html += `<div style="margin-top: 40px; text-align: center;">
+    <button class="btn-primary" id="btnReset">↩ Nueva evaluación</button>
+  </div>
+  </div>`;
+
+  target.innerHTML = html;
+
+  // Animar barras
+  setTimeout(() => {
+    document.querySelectorAll('.res-bar-fill').forEach(bar => {
+      bar.style.width = bar.dataset.pct + '%';
+    });
+  }, 350);
+
+  const btnReset = document.getElementById('btnReset');
+  if (btnReset) {
+    on(btnReset, resetAll);
+  }
+}
+
+/* ---------- RESET ---------- */
+
+function resetAll() {
+  state = {
+    section: -1,
+    answers: {},
+    currentQuestion: {},
+    correctCount: 0,
+    totalQuestions: SECTIONS.reduce((acc, s) => acc + s.questions.length, 0),
+    spins: [null, null, null, null],
+    spunCount: 0,
+  };
+  wheelAngles = [0, 0, 0, 0];
+  wheelSpinning = [false, false, false, false];
+  unlockedWheels = [true, false, false, false];
+
+  // Limpiar opciones barajadas para que se rebaraje
+  SECTIONS.forEach(s => { delete s._shuffledOptions; });
+
+  goToScreen('screen-welcome');
+}
+
+/* ---------- INICIALIZACIÓN ---------- */
+
+function init() {
+  // Calcular total de preguntas
+  state.totalQuestions = SECTIONS.reduce((acc, s) => acc + s.questions.length, 0);
+
+  // Activar welcome
+  document.getElementById('screen-welcome').classList.add('active');
+  updateProgress();
+
+  // Bind start
+  const btnStart = document.getElementById('btnStart');
+  on(btnStart, () => {
+    state.section = 0;
+    goToScreen('screen-section', 0);
+  });
+}
+
+// DOMContentLoaded fallback
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+
+</script>
+</body>
+</html>
